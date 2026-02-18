@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wetterstation Dashboard</title>
+    <link rel="stylesheet" href="css/styles.min.css">
+</head>
+
+<body>
+    <section class="home">
+        <div>
+            <%= formatDate(new Date()) %>
+        </div>
+        <div id="currentTemp"></div>
+        <div id="feelsLikeContainer">
+            <span>Feels like</span>
+            <div id="feelsLikeTemp"></div>
+        </div>
+    </section>
+
+    <section class="details">
+        <div class="solarPathContainer">
+            <h2 class="sectionTitle">Sun's Path</h2>
+            <canvas id="solarPathChart"></canvas>
+            <div class="solarEvents">
+                <div class="sunrise">
+                    <img src="/img/sunrise.png" width="20" height="20" alt="">
+                    <div>
+                        <%= formatTime(sunData.sunrise) %>h
+                    </div>
+                </div>
+                <div class="sunset">
+                    <img src="/img/sunset.png" width="20" height="20" alt="">
+                    <div>
+                        <%= formatTime(sunData.sunset) %>h
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="humidityContainer">
+            <div class="currentHum">
+                <canvas id="currentHum"></canvas>
+            </div>
+            <div>
+                <span><b>Current Dew Point:</b><span id="dewPoint"></span></span>
+            </div>
+        </div>
+        <div id="airPressureContainer">
+            <img class="pressure_icon" width="60" height="60" src="/img/airpressure_icon.png" alt="">
+            <span id="currentAirpressure"></span>
+            <canvas id="airPressureDiff"></canvas>
+        </div>
+        <div class="pastDataSection">
+            <header>
+                <div class="headerContainer">
+                    <div class="trends">
+                        <div class="trend" id="tempTrendContainer">
+                            <img id="tempTrendIcon" title="Temperature is rising" src="/img/temp_arrow_up.svg" alt="">
+                            <div id="tempTrend"></div>
+                        </div>
+                        <div class="trend" id="humTrendContainer">
+                            <img id="humTrendIcon" title="Relative humidity is rising" src="/img/increasing_hum.svg"
+                                alt="">
+                            <div id="humTrend"></div>
+                        </div>
+                    </div>
+                    <div class="options">
+                        <select name="pastData" id="pastDataDropdownMenu">
+                            <option selected id="last24hOption" value="last24hChart">Last 24h</option>
+                            <option id="lastHourOption" value="lastHourChart">Last hour</option>
+                        </select>
+                    </div>
+                </div>
+            </header>
+            <canvas id="last24hChart"></canvas>
+        </div>
+    </section>
+
+    <% if (thisWeek.length> 0) { %>
+        <section id="weatherWrapped">
+            <div id="thisWeek">
+                <h2>This Week wrapped</h2>
+                <ul class="weekList">
+                    <% for (var entry of thisWeek) { %>
+                        <li class="weekCard">
+                            <h3 class="weekday"><%- entry.weekday %></h3>
+                            <div class="weekdayEntry">
+                                <div class="temps">
+                                    <span>ØT: <strong><%- entry.temp.toFixed(1) %>°C</strong></span>
+                                    <span>Min: <%- entry.minTemp.toFixed(1) %>°C</span>
+                                    <span>Max: <%- entry.maxTemp.toFixed(1) %>°C</span>
+                                </div>
+                                <div class="other">
+                                    <span>ØHum: <%- entry.hum.toFixed(1) %>%</span>
+                                    <span>ØAir Pres: <%- entry.pressure.toFixed(2) %> hPa</span>
+                                </div>
+                            </div>
+                        </li>
+                        <% } %>
+                </ul>
+            </div>
+        </section>
+        <% } %>
+        <script type="module" src="/main.js"></script>
+</body>
+
+</html>
