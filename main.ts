@@ -222,6 +222,12 @@ dropDown?.addEventListener("change", (e) => {
   state.charts.past = replaceChart(state.charts.past, pastDataCtx!, config);
 });
 
+const recapSelection = document.getElementById("wrappedOptions") as HTMLSelectElement;
+recapSelection.onchange = (e) => {
+  const selection = (e.target as HTMLSelectElement).value;
+  socket.send(JSON.stringify({type: "recapSelection", "selection": selection}));
+};
+
 window.addEventListener("resize", () => {
   Object.values(state.charts).forEach((chart) => chart?.resize());
 });

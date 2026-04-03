@@ -16,6 +16,7 @@
 body {
   margin: 0;
   padding: 0;
+  margin-bottom: 20px;
   overflow-x: hidden;
   font-family: "Segoe UI", sans-serif;
   background-color: var(--bg-dark);
@@ -304,6 +305,54 @@ body {
   color: #eeac12;
 }
 
+#weatherWrapped {
+  padding: var(--padding);
+}
+
+.wrappedGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  transition: transform 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+}
+
+.card .value {
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+.card .label {
+  opacity: 0.7;
+  margin-top: 0.3rem;
+}
+
+.card .meta {
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+
+.highlight {
+  border: 1px solid #f57f17;
+  box-shadow: 0 0 20px rgba(245, 127, 23, 0.3);
+}
+
+.highlight.cold {
+  border: 1px solid #38bdf8;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+}
+
 @media screen and (max-width: 1024px) {
   .details {
     grid-template-areas:
@@ -320,6 +369,12 @@ body {
 
   #feelsLikeContainer {
     font-size: 20px;
+  }
+}
+
+@media screen and (max-width: 870px) {
+  .wrappedGrid {
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
   }
 }
 
@@ -346,17 +401,6 @@ body {
     font-size: medium;
   }
 
-  .weekList {
-    display: grid;
-    justify-items: center;
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .weekCard {
-    width: max-content;
-    padding: 0.8rem;
-  }
-
   .details {
     padding: var(--padding);
     gap: 1rem;
@@ -368,5 +412,9 @@ body {
 
   select#pastDataDropdownMenu {
     font-size: 0.9rem;
+  }
+
+  .wrappedGrid {
+    grid-template-columns: repeat(1, minmax(180px, 1fr));
   }
 }

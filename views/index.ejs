@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wetterstation Dashboard</title>
-    <link rel="stylesheet" href="css/styles.min.css">
+    <link rel="stylesheet" href="css/styles.css">
 </head>
 
 <body>
@@ -78,32 +78,61 @@
         </div>
     </section>
 
-    <% if (thisWeek.length> 0) { %>
-        <section id="weatherWrapped">
-            <div id="thisWeek">
-                <h2>This Week wrapped</h2>
-                <ul class="weekList">
-                    <% for (var entry of thisWeek) { %>
-                        <li class="weekCard">
-                            <h3 class="weekday"><%- entry.weekday %></h3>
-                            <div class="weekdayEntry">
-                                <div class="temps">
-                                    <span>ØT: <strong><%- entry.temp.toFixed(1) %>°C</strong></span>
-                                    <span>Min: <%- entry.minTemp.toFixed(1) %>°C</span>
-                                    <span>Max: <%- entry.maxTemp.toFixed(1) %>°C</span>
-                                </div>
-                                <div class="other">
-                                    <span>ØHum: <%- entry.hum.toFixed(1) %>%</span>
-                                    <span>ØAir Pres: <%- entry.pressure.toFixed(2) %> hPa</span>
-                                </div>
-                            </div>
-                        </li>
-                        <% } %>
-                </ul>
+    <section id="weatherWrapped">
+        <h2>👀Weather Recap</h2>
+        <select name="" id="wrappedOptions">
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+        </select>
+
+        <div class="wrappedGrid">
+
+            <div class="card highlight">
+                <div class="emoji">🔥</div>
+                <div class="value">
+                    <%= weeklyStats.highestTemp.maxTemp %>°C
+                </div>
+                <div class="label">Highest Temperature</div>
+                <div class="meta">
+                    <%= weeklyStats.highestTemp.weekday %>
+                </div>
             </div>
-        </section>
-        <% } %>
-        <script type="module" src="/main.js"></script>
+
+            <div class="card highlight cold">
+                <div class="emoji">🧊</div>
+                <div class="value">
+                    <%= weeklyStats.lowestTemp.minTemp %>°C
+                </div>
+                <div class="label">Lowest Temperature</div>
+                <div class="meta">
+                    <%= weeklyStats.lowestTemp.weekday %>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="label">Warmest Day</div>
+                <div class="value">
+                    <%= weeklyStats.avgWarmestDay.weekday %>
+                </div>
+                <div class="meta">
+                    <%= weeklyStats.avgWarmestDay.temp %>°C avg
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="label">Coldest Day</div>
+                <div class="value">
+                    <%= weeklyStats.avgColdestDay.weekday %>
+                </div>
+                <div class="meta">
+                    <%= weeklyStats.avgColdestDay.temp %>°C avg
+                </div>
+            </div>
+
+        </div>
+    </section>
+    <script type="module" src="/main.js"></script>
 </body>
 
 </html>

@@ -5,7 +5,7 @@ import { LinearRegression } from "../LinearRegression";
 import { WebSocketServer } from "ws";
 import { REFRESH, setRefreshState } from "./refreshData";
 import { filter } from "mathjs";
-import { toDegrees } from "chart.js/helpers";
+
 
 config();
 
@@ -332,7 +332,7 @@ function getGSTInHours(unixTime: number) {
 function getSolarHourAngle(unixTime: number) {
   const gst = getGSTInHours(unixTime);
   const long = 6.483 / 15; // ~longitude of Düren in hours
-  const sunRA = 21.41; /** TO-DO */
+  const sunRA = 0.483; /** TO-DO */
 
   const lst = (gst + long + 24) % 24;
   const sunHA = (lst - sunRA + 24) % 24;
@@ -365,7 +365,9 @@ function getSolarAltitudeAngle(unixTime: number) {
  * If no date is provided, today's date (UTC) is used.
  * The returned Map keys are Date objects (UTC hours) and values are degrees.
  */
-function getTodaysSolarPath(referenceDate: Date = new Date()): Map<Date, number> {
+function getTodaysSolarPath(
+  referenceDate: Date = new Date(),
+): Map<Date, number> {
   const sunAltitudes = new Map<Date, number>();
 
   const year = referenceDate.getUTCFullYear();
@@ -375,7 +377,7 @@ function getTodaysSolarPath(referenceDate: Date = new Date()): Map<Date, number>
   for (let hour = 0; hour < 24; hour++) {
     const unixTime = Date.UTC(year, month, day, hour, 0, 0, 0);
     const solarAngleRad = getSolarAltitudeAngle(unixTime);
-    const solarAngleDeg = toDegrees(solarAngleRad);
+    const solarAngleDeg = toDeg(solarAngleRad);
 
     // Round to 2 decimals for a cleaner chart display
     sunAltitudes.set(new Date(unixTime), solarAngleDeg);
@@ -437,7 +439,7 @@ async function prepareLatestData() {
 
   const temp = Number(latestData[0]?.temp) || null;
   const relHum = Number(latestData[0]?.hum) || null;
-  
+
   var dewPoint = null;
 
   if (temp != null || relHum != null) {
@@ -504,9 +506,6 @@ async function prepareLatestData() {
 
   const lastHourTemperatureData = lastHourData.map((entry) => entry.temp);
   const lastHourHumidityData = lastHourData.map((entry) => entry.hum);
-  const lastHourPressure: number[] = lastHourData.map((entry) =>
-    Number(entry.pressure),
-  );
 
   const lastHourConfig = {
     data: {
@@ -528,17 +527,8 @@ async function prepareLatestData() {
           data: lastHourHumidityData,
           backgroundColor: HUMIDITY_COLOR,
           borderColor: HUMIDITY_COLOR,
-          yAxisID: "A",
-        },
-        {
-          type: "bar",
-          label: "Air pressure (hPa)",
-          data: lastHourPressure,
-          backgroundColor: AIR_PRESSURE_COLOR,
-          borderColor: "#7a7a7aff",
-          borderWidth: 1,
-          order: 3,
-          borderRadius: 10,
+          pointRadius: 0,
+          hoverRadius: 4,
           yAxisID: "B",
         },
       ],
@@ -569,11 +559,9 @@ async function prepareLatestData() {
           type: "linear",
           title: {
             display: true,
-            text: "Air pressure (hPa)",
+            text: "Humidity (in %)",
           },
           position: "right",
-          min: Math.min(...lastHourPressure) - 1,
-          max: Math.max(...lastHourPressure) + 1,
           grid: {
             drawOnChartArea: false,
           },
@@ -627,17 +615,19 @@ async function prepareChartData() {
   const last24hData = await influxData.getData({
     measurement: "periodic_data",
     range: "-24h",
-    aggregateWindow: { time: "1h", offset: "0h", fun: "mean" },
+    aggregateWindow: { time: "30m", offset: "0h", fun: "mean" },
   });
 
   last24hData.pop();
 
   const labels = last24hData.map((entry) =>
-    new Date(entry.time).toLocaleTimeString([], { hour: "2-digit" }),
+    new Date(entry.time).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
   );
   const temperatureData = last24hData.map((entry) => entry.temp);
   const humidityData = last24hData.map((entry) => entry.hum);
-  const pressure: number[] = last24hData.map((entry) => Number(entry.pressure));
 
   const last24hConfig = {
     data: {
@@ -662,17 +652,6 @@ async function prepareChartData() {
           pointRadius: 0,
           hoverRadius: 4,
           order: 1,
-          yAxisID: "A",
-        },
-        {
-          type: "bar",
-          label: "Air pressure (hPa)",
-          data: pressure,
-          backgroundColor: AIR_PRESSURE_COLOR,
-          borderColor: "#7a7a7aff",
-          borderWidth: 1,
-          order: 3,
-          borderRadius: 10,
           yAxisID: "B",
         },
       ],
@@ -698,7 +677,7 @@ async function prepareChartData() {
             font: {
               weight: "bold",
             },
-            text: "Temperature (°C) / Humidity (%)",
+            text: "Temperature (in °C)",
           },
           position: "left",
           grid: {
@@ -713,11 +692,9 @@ async function prepareChartData() {
             font: {
               weight: "bold",
             },
-            text: "Air pressure (hPa)",
+            text: "Humidity (in %)",
           },
           position: "right",
-          min: Math.min(...pressure) - 1,
-          max: Math.max(...pressure) + 1,
           grid: {
             drawOnChartArea: false,
           },
@@ -840,7 +817,7 @@ async function prepareChartData() {
         },
         y: {
           display: false,
-        }
+        },
       },
       plugins: {
         annotation: {
@@ -870,8 +847,8 @@ async function prepareChartData() {
       currentSolarAngle: {
         hour: currentHour,
         angle: currentSolarAngle,
-      }
-    }
+      },
+    },
   };
 }
 
@@ -889,6 +866,17 @@ wss.on("connection", async (client) => {
     );
     client.send(JSON.stringify({ type: "chartData", payload: chartData }));
   }
+
+  client.on("message", (msg) => {
+    try {
+      const data = JSON.parse(msg.toString());
+      if (data.type === "recapSelection") {
+        handleRecapSelection(data);
+      }
+    } catch (err) {
+      console.error("Invalid JSON:", err);
+    }
+  });
 });
 
 /** Send data when new data is saved in db */
@@ -911,30 +899,30 @@ setInterval(async () => {
  * Calculates daily mean, min, and max values and adds weekday labels.
  * @returns Array of daily weather records with aggregated values and weekday names.
  */
-async function getWeek() {
+async function getWeatherRecapData(startDate: number, endDate: number) {
   var influxQuery = new InfluxQuery(queryApi);
+
+  const startTimestamp = new Date(startDate);
+  const endTimestamp = new Date(endDate);
 
   const lastWeekMean = await influxQuery.getData({
     libImport: ["experimental/date/boundaries"],
     measurement: "periodic_data",
-    variables: [{ identifier: "thisWeek", value: "boundaries.week()" }],
-    range: "thisWeek.start, stop: thisWeek.stop",
+    range: `${startTimestamp.toISOString()}, stop: ${endTimestamp.toISOString()}`,
     aggregateWindow: { time: "1d", offset: "-2h", fun: "mean" },
   });
 
   const dailyMin = await influxQuery.getData({
     libImport: ["experimental/date/boundaries"],
     measurement: "periodic_data",
-    variables: [{ identifier: "thisWeek", value: "boundaries.week()" }],
-    range: "thisWeek.start, stop: thisWeek.stop",
+    range: `${startTimestamp.toISOString()}, stop: ${endTimestamp.toISOString()}`,
     aggregateWindow: { time: "1d", offset: "-2h", fun: "min" },
   });
 
   const dailyMax = await influxQuery.getData({
     libImport: ["experimental/date/boundaries"],
     measurement: "periodic_data",
-    variables: [{ identifier: "thisWeek", value: "boundaries.week()" }],
-    range: "thisWeek.start, stop: thisWeek.stop",
+    range: `${startTimestamp.toISOString()}, stop: ${endTimestamp.toISOString()}`,
     aggregateWindow: { time: "1d", offset: "-2h", fun: "max" },
   });
 
@@ -944,21 +932,153 @@ async function getWeek() {
   dailyMax.pop();
 
   // Add week days
-  const weekDays = ["Mon.", "Tue.", "Wed.", "Thu.", "Fri.", "Sat.", "Sun."];
+  const weekDays = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+  ];
   lastWeekMean.forEach((day) => {
     const dayIndex = new Date(day.time).getUTCDay() - 1;
-    day["weekday"] = weekDays[dayIndex];
-    day["maxTemp"] = dailyMax[lastWeekMean.indexOf(day)].temp;
-    day["minTemp"] = dailyMin[lastWeekMean.indexOf(day)].temp;
+    day["temp"] = Number(day["temp"]).toFixed(2);
+    day["weekday"] = weekDays[dayIndex < 0 ? 6 : dayIndex];
+    day["maxTemp"] = Number(dailyMax[lastWeekMean.indexOf(day)].temp).toFixed(
+      2,
+    );
+    day["minTemp"] = Number(dailyMin[lastWeekMean.indexOf(day)].temp).toFixed(
+      2,
+    );
   });
 
   return lastWeekMean;
 }
 
+function daysInMonth(i: number) {
+  switch (i) {
+    case 0:
+    case 2:
+    case 4:
+    case 6:
+    case 7:
+    case 9:
+    case 11:
+      return 31;
+    case 3:
+    case 5:
+    case 8:
+    case 10:
+      return 30;
+    case 1:
+      if (new Date().getUTCFullYear() % 4 == 0) return 29;
+      else return 28;
+  }
+}
+
+async function handleRecapSelection(selection: JSON) {
+  const selectedOption = selection["selection"];
+  var data = null;
+  var startDate = null;
+
+  const dayInMs = 86_400_000;
+  const today = new Date();
+  const endDate = today.getTime();
+
+  switch (selectedOption) {
+    case "weekly":
+      startDate = endDate - 7 * dayInMs;
+      data = await getWeatherRecapData(startDate, endDate);
+      return getWeeklyStats(data);
+    case "monthly":
+      startDate = endDate - daysInMonth(today.getMonth() - 1) * dayInMs;
+      data = await getWeatherRecapData(startDate, endDate);
+      return getMonthlyStats(data);
+    case "yearly":
+      const daysInYear = today.getFullYear() % 4 == 0 ? 366 : 365;
+      startDate = endDate - daysInYear * dayInMs;
+      return getYearlyStats(data);
+  }
+}
+
+const warmDayStreak = (data: Entry[]) => {
+  let tempMean = 0;
+  data.forEach((entry) => (tempMean += Number(entry["temp"])));
+  tempMean /= data.length;
+  let longestStreak = 0;
+  let streak = 0;
+  
+  for (let i = 0; i < data.length; i++) {
+    const temp = Number(data[i]["temp"]);
+    if (temp >= tempMean) {
+      streak += 1;
+      console.log(data[i]);
+    } else {
+      longestStreak = Math.max(longestStreak, streak);
+      streak = 0;
+    }
+  }
+
+  longestStreak = Math.max(longestStreak, streak);
+
+  return longestStreak;
+};
+
+function getWeeklyStats(weatherData: Entry[]) {
+  const highestTemperature = weatherData.reduce((a, b) =>
+    a["maxTemp"] > b["maxTemp"] ? a : b,
+  );
+  const lowestTemperature = weatherData.reduce((a, b) =>
+    a["minTemp"] > b["minTemp"] ? a : b,
+  );
+  const wettestDay = weatherData.reduce((a, b) =>
+    a["hum"] > b["hum"] ? a : b,
+  );
+
+  const avgWarmestDay = weatherData.reduce((a, b) =>
+    a["temp"] > b["temp"] ? a : b,
+  );
+  const avgColdestDay = weatherData.reduce((a, b) =>
+    a["temp"] < b["temp"] ? a : b,
+  );
+
+  console.log(warmDayStreak(weatherData));
+
+  return {
+    highestTemp: highestTemperature,
+    lowestTemp: lowestTemperature,
+    wettestDay: wettestDay,
+    avgWarmestDay: avgWarmestDay,
+    avgColdestDay: avgColdestDay,
+  };
+}
+
+function getMonthlyStats(data: Entry[]) {
+  const highestTemperature = data.reduce((a, b) =>
+    a["maxTemp"] > b["maxTemp"] ? a : b,
+  );
+  const lowestTemperature = data.reduce((a, b) =>
+    a["minTemp"] > b["minTemp"] ? a : b,
+  );
+
+  console.log(warmDayStreak(data));
+}
+
+function getYearlyStats(data: Entry[]) {
+  throw new Error("Function not implemented.");
+}
+
+const today = new Date();
+const endTimestamp = today.getTime();
+const startDate = endTimestamp - 7 * 24 * 60 * 60 * 1000;
+
 router.get("/", async (_req, res) => {
   res.render("../views/index", {
     sunData: getSunriseAndSunset(),
-    thisWeek: await getWeek(),
+    weeklyStats: getWeeklyStats(
+      await getWeatherRecapData(startDate, endTimestamp),
+    ),
   });
 });
 
